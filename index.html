@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        font-family: "Arial Rounded MT", Arial;
+        text-align: center;
+        background: #E7F4FF;
+    }
+
+    h2 {
+        margin-top: 10px;
+        font-size: 22px;
+        color: #1A4A73;
+    }
+
+    #instruction {
+        font-size: 16px;
+        color: #1A4A73;
+        margin-bottom: 10px;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+
+    .drop {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 10px;
+        cursor: grab;
+        border: 4px solid white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+
+    #red { background: #FF6B81; }
+    #yellow { background: #FFD93B; }
+    #blue { background: #6CA6FF; }
+
+    #cup {
+        width: 260px;
+        height: 260px;
+        border: 6px solid #8AB6D6;
+        background: white;
+        border-radius: 12px;
+        margin: 0 auto;
+        position: relative;
+    }
+
+    #liquid {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 0%;
+        background: transparent;
+        transition: 0.4s;
+        border-radius: 0 0 10px 10px;
+    }
+
+    #reset {
+        margin-top: 15px;
+        padding: 12px 25px;
+        font-size: 18px;
+        background: #5CB3FF;
+        border: none;
+        border-radius: 10px;
+        color: white;
+        cursor: pointer;
+        box-shadow: 0 4px #3A87C9;
+    }
+
+    #speaker {
+        margin-top: 15px;
+        width: 60px;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<h2>Color Mixing Experiment</h2>
+<p id="instruction">Click the speaker to hear instructions. Drag droplets to mix colors!</p>
+
+<img id="speaker" src="https://cdn-icons-png.flaticon.com/512/727/727240.png">
+
+<div>
+    <div id="red" class="drop" draggable="true"></div>
+    <div id="yellow" class="drop" draggable="true"></div>
+    <div id="blue" class="drop" draggable="true"></div>
+</div>
+
+<div id="cup">
+    <div id="liquid"></div>
+</div>
+
+<button id="reset">Reset</button>
+
+<script>
+let red = 0, yellow = 0, blue = 0;
+const liquid = document.getElementById("liquid");
+const cup = document.getElementById("cup");
+
+// 语音
+function speak(text) {
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "en-US";
+    speechSynthesis.speak(msg);
+}
+
+document.getElementById("speaker").addEventListener("click", () => {
+    speak("Drag the red, yellow, or blue droplet into the cup to mix new colours!");
+});
+
+// 拖拽事件
+document.querySelectorAll(".drop").forEach(drop => {
+    drop.addEventListener("dragstart", e => {
+        e.dataTransfer.setData("color", drop.id);
+    });
+});
+
+cup.addEventListener("dragover", e => e.preventDefault());
+cup.addEventListener("drop", e => {
+    let color = e.dataTransfer.getData("color");
+
+    if (color === "red") red++;
+    if (color === "yellow") yellow++;
+    if (color === "blue") blue++;
+
+    updateLiquid();
+});
+
+// 混色算法（每加一滴都变化）
+function getMixedColor(r, y, b) {
+    // 单色：亮度随滴数动态变化
+    if (r > 0 && y === 0 && b === 0) return `hsl(350, 80%, ${80 - r*5}%)`;
+    if (y > 0 && r === 0 && b === 0) return `hsl(50, 90%, ${80 - y*5}%)`;
+    if (b > 0 && r === 0 && y === 0) return `hsl(210, 90%, ${80 - b*5}%)`;
+
+    // 红 + 蓝 → 紫色
+    if (r > 0 && b > 0 && y === 0) {
+        let depth = r + b;
+        return `hsl(270, 70%, ${80 - depth*4}%)`;
+    }
+
+    // 红 + 黄 → 橙色
+    if (r > 0 && y > 0 && b === 0) {
+        let depth = r + y;
+        return `hsl(35, 90%, ${75 - depth*4}%)`;
+    }
+
+    // 黄 + 蓝 → 绿色
+    if (b > 0 && y > 0 && r === 0) {
+        let depth = b + y;
+        return `hsl(120, 60%, ${75 - depth*4}%)`;
+    }
+
+    // 三色混合 → 棕色系
+    if (r > 0 && y > 0 && b > 0) {
+        let depth = r + y + b;
+        return `hsl(25, 40%, ${60 - depth*3}%)`;
+    }
+
+    return "transparent";
+}
+
+// 更新液体
+function updateLiquid() {
+    let total = red + yellow + blue;
+
+    liquid.style.height = Math.min(total * 12, 100) + "%";
+    liquid.style.background = getMixedColor(red, yellow, blue);
+
+    speak(`You added drops. Now the mixture has ${red} red, ${yellow} yellow, and ${blue} blue.`);
+}
+
+// Reset
+document.getElementById("reset").addEventListener("click", () => {
+    red = yellow = blue = 0;
+    liquid.style.height = "0%";
+    liquid.style.background = "transparent";
+    speak("Let's try again!");
+});
+</script>
+
+</body>
+</html>
